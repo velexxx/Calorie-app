@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Food Tracker">
+  <title>Food Tracker</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101827;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}.wrap{max-width:560px;margin:0 auto;padding:22px}h1{font-size:40px;margin:8px 0}.sub{color:#cbd5e1;line-height:1.4}.card{background:#1f2937;border:1px solid #334155;border-radius:24px;padding:20px;box-shadow:0 15px 35px rgba(0,0,0,.35)}label{display:block;margin:12px 0 7px;font-weight:800}input,button{width:100%;font-size:18px;border:0;border-radius:16px;padding:16px}input{background:#374151;color:#fff;outline:1px solid #4b5563}button{margin-top:12px;background:#22c55e;color:#052e16;font-weight:900}button.secondary{background:#475569;color:#fff}.total{font-size:44px;font-weight:950;margin-top:20px}.msg{margin:16px 0;background:#111827;color:#fde68a;border-radius:16px;padding:14px;min-height:54px;line-height:1.35}.status{font-size:13px;color:#93c5fd;margin-top:12px}ul{padding:0;list-style:none}li{display:flex;justify-content:space-between;gap:12px;background:#111827;margin:10px 0;padding:14px;border-radius:15px}.tiny{font-size:13px;color:#9ca3af;line-height:1.45}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Food Tracker</h1>
+    <p class="sub">Type a food like “2 slices pizza” or “banana.” It estimates calories, adds your total, then gives the prank message.</p>
+    <div class="card">
+      <form id="foodForm">
+        <label for="foodInput">Food</label>
+        <input id="foodInput" name="food" placeholder="Example: 2 slices pizza" autocomplete="off">
+        <button id="addButton" type="submit">Add Food</button>
+      </form>
+      <button id="resetButton" class="secondary" type="button">Reset Today</button>
+      <div class="total"><span id="totalCalories">0</span> cal</div>
+      <div id="message" class="msg">JavaScript is loading...</div>
+      <ul id="foodList"></ul>
+      <div id="status" class="status">Status: loading</div>
+      <p class="tiny">Built-in foods include pizza, burger, fries, chicken, rice, pasta, eggs, banana, apple, cereal, milk, salad, steak, tacos, sushi, chips, cookies, ice cream, soda, sandwich, bagel, oatmeal, burrito, hot dog, pancakes, ramen, wings, bacon, and toast.</p>
+    </div>
+  </div>
+
+  <script>
+    var calories = {
+      "pizza":285,"slice pizza":285,"slices pizza":285,"burger":540,"cheeseburger":600,"fries":365,"french fries":365,"chicken":250,"chicken breast":165,"fried chicken":320,"rice":205,"white rice":205,"brown rice":215,"pasta":220,"spaghetti":220,"egg":78,"eggs":78,"banana":105,"apple":95,"orange":62,"cereal":150,"milk":122,"salad":150,"caesar salad":470,"steak":679,"taco":170,"tacos":170,"sushi":45,"sushi roll":300,"chips":160,"cookie":160,"cookies":160,"ice cream":270,"soda":150,"sandwich":350,"peanut butter sandwich":400,"bagel":245,"cream cheese":100,"oatmeal":150,"yogurt":150,"burrito":650,"hot dog":290,"pancake":90,"pancakes":90,"waffle":220,"donut":260,"muffin":400,"ramen":380,"mac and cheese":310,"wings":90,"chicken wings":90,"bacon":43,"toast":75,"avocado toast":250
+    };
+
+    var total = 0;
+    var items = [];
+
+    function byId(id){ return document.getElementById(id); }
+    function clean(text){ return String(text).toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim(); }
+    function quantity(text){ var m = clean(text).match(/\b(\d+(\.\d+)?)\b/); return m ? Number(m[1]) : 1; }
+
+    function estimate(input){
+      var c = clean(input);
+      var best = "";
+      for (var food in calories){
+        if (c.indexOf(food) !== -1 && food.length > best.length){ best = food; }
+      }
+      if (!best){ return null; }
+      return Math.round(calories[best] * quantity(c));
+    }
+
+    function save(){
+      try { localStorage.setItem("ft_total", String(total)); localStorage.setItem("ft_items", JSON.stringify(items)); } catch(e) {}
+    }
+
+    function load(){
+      try { total = Number(localStorage.getItem("ft_total")) || 0; items = JSON.parse(localStorage.getItem("ft_items") || "[]"); } catch(e) { total = 0; items = []; }
+    }
+
+    function render(){
+      byId("totalCalories").textContent = total;
+      byId("foodList").innerHTML = "";
+      for (var i = 0; i < items.length; i++){
+        var li = document.createElement("li");
+        var name = document.createElement("span");
+        var cal = document.createElement("strong");
+        name.textContent = items[i].name;
+        cal.textContent = items[i].cal + " cal";
+        li.appendChild(name);
+        li.appendChild(cal);
+        byId("foodList").appendChild(li);
+      }
+    }
+
+    function addFood(){
+      var input = byId("foodInput").value.trim();
+      if (!input){ byId("message").textContent = "Type a food first."; return; }
+      var cal = estimate(input);
+      if (cal === null){ byId("message").textContent = "I do not know that food yet. Try pizza, burger, fries, banana, rice, pasta, tacos, sushi, or cookies."; return; }
+      total += cal;
+      items.unshift({name: input, cal: cal});
+      save();
+      render();
+      var msgs = [
+        "Your food is about " + cal + " calories. Total today: " + total + " calories. Wow, you're fat.",
+        input + " is about " + cal + " calories. Total: " + total + ". Wow, you're fat.",
+        "Estimated: " + cal + " calories. Daily total: " + total + ". Chunky mode activated.",
+        cal + " calories added. Total: " + total + ". The fridge is scared."
+      ];
+      byId("message").textContent = msgs[Math.floor(Math.random() * msgs.length)];
+      byId("foodInput").value = "";
+      byId("foodInput").focus();
+    }
+
+    function resetToday(){
+      total = 0; items = []; save(); render(); byId("message").textContent = "Reset complete. Fresh start."; byId("foodInput").focus();
+    }
+
+    window.onload = function(){
+      load();
+      render();
+      byId("message").textContent = "Ready. Type a food and tap Add Food.";
+      byId("status").textContent = "Status: ready - buttons connected";
+      byId("foodForm").onsubmit = function(e){ e.preventDefault(); addFood(); return false; };
+      byId("addButton").onclick = function(e){ e.preventDefault(); addFood(); return false; };
+      byId("resetButton").onclick = function(){ resetToday(); };
+    };
+  </script>
+</body>
+</html>
